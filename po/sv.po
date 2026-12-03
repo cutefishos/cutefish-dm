@@ -1,0 +1,58 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: cutefish-dm\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos/cutefish-dm/issues\n"
+"POT-Creation-Date: 2026-10-20 01:29+0800\n"
+"PO-Revision-Date: 2026-12-03 21:16+0100\n"
+"Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
+"Language-Team: Swedish\n"
+"Language: sv_SE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: daemon/daemon.cpp
+msgid "No session is being created"
+msgstr "Ingen session skapas"
+
+#: daemon/daemon.cpp
+msgid "No authentication message is pending"
+msgstr "Inget autentiseringsmeddelande väntar"
+
+#: daemon/daemon.cpp
+msgid "Not authenticated"
+msgstr "Ej autentiserad"
+
+#: daemon/daemon.cpp
+msgid "No such session"
+msgstr "Ingen sådan session"
+
+#: daemon/daemon.cpp
+msgid "Nothing to start"
+msgstr "Inget att börja"
+
+#: daemon/greeterserver.cpp
+msgid "Unknown request"
+msgstr "Okänd begäran"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper exited"
+msgstr "Inloggningshjälpen avslutades"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper did not start"
+msgstr "Inloggningshjälpen startade inte"
+
+#: helper/main.cpp
+msgid "Expected a login request"
+msgstr "En inloggningsbegäran förväntades"
+
+#: helper/main.cpp
+msgid "Incomplete login request"
+msgstr "Ofullständig inloggningsbegäran"
+
+#: helper/main.cpp
+msgid "No command or no account to start"
+msgstr "Inget kommando eller inget konto att starta"
