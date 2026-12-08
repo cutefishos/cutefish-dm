@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cerrno>
 #include <filesystem>
 #include <optional>
@@ -40,6 +41,19 @@ static bool isLanguageValue(std::string_view value)
     if (value.size() > 256)
         return false;
     return std::all_of(value.begin(), value.end(), [](unsigned char c) { return c >= 0x20 && c != 0x7f; });
+}
+
+static bool isKeyboardLayout(std::string_view layout)
+{
+    if (layout.empty())
+        return true;
+    if (layout.size() > 64)
+        return false;
+    if (!std::isalnum(static_cast<unsigned char>(layout.front())))
+        return false;
+    return std::all_of(layout.begin(), layout.end(), [](unsigned char c) {
+        return std::isalnum(c) || c == '-' || c == '_';
+    });
 }
 
 static bool userExists(const std::string &user)
@@ -181,6 +195,23 @@ bool Backgrounds::setLanguage(const std::string &user, const std::map<std::strin
         else
             settings.remove(path);
     }
+    return settings.sync();
+}
+
+bool Backgrounds::setKeyboardLayout(const std::string &user, const std::string &layout)
+{
+    if (!isKeyboardLayout(layout))
+        return false;
+
+    const std::string path = settingsPath(user);
+    if (layout.empty() && access(path.c_str(), F_OK) != 0)
+        return true;
+
+    base::Settings settings(path);
+    if (layout.empty())
+        settings.remove("Keyboard/layout");
+    else
+        settings.setValue("Keyboard/layout", layout);
     return settings.sync();
 }
 

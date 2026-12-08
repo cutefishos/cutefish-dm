@@ -458,6 +458,37 @@ TEST_F(DisplayManagerTest, BackgroundsKeepTheUsersLanguage)
     EXPECT_FALSE(backgrounds.setLanguage(user, {{"LANG", "zh_TW.UTF-8\nEvil=1"}}));
 }
 
+TEST_F(DisplayManagerTest, BackgroundsKeepTheUsersKeyboardLayout)
+{
+    const std::string user = currentUser();
+    dm::Backgrounds backgrounds(directory.path() + "/backgrounds");
+
+    EXPECT_TRUE(backgrounds.setKeyboardLayout(user, ""));
+    EXPECT_NE(access(backgrounds.settingsPath(user).c_str(), F_OK), 0);
+
+    EXPECT_TRUE(backgrounds.setColor(user, "#112233"));
+    EXPECT_TRUE(backgrounds.setKeyboardLayout(user, "fr-mac"));
+
+    base::Settings saved(backgrounds.settingsPath(user));
+    EXPECT_EQ(saved.stringValue("Appearance/BackgroundColor"), "#112233");
+    EXPECT_EQ(saved.stringValue("Keyboard/layout"), "fr-mac");
+
+    EXPECT_TRUE(backgrounds.setKeyboardLayout(user, "fr"));
+    base::Settings updated(backgrounds.settingsPath(user));
+    EXPECT_EQ(updated.stringValue("Keyboard/layout"), "fr");
+
+    EXPECT_TRUE(backgrounds.setKeyboardLayout(user, ""));
+    base::Settings cleared(backgrounds.settingsPath(user));
+    EXPECT_EQ(cleared.stringValue("Appearance/BackgroundColor"), "#112233");
+    EXPECT_FALSE(cleared.contains("Keyboard/layout"));
+
+    EXPECT_FALSE(backgrounds.setKeyboardLayout(user, "fr\nEvil=1"));
+    EXPECT_FALSE(backgrounds.setKeyboardLayout(user, "fr us"));
+    EXPECT_FALSE(backgrounds.setKeyboardLayout(user, "-fr"));
+    EXPECT_FALSE(backgrounds.setKeyboardLayout(user, "../fr"));
+    EXPECT_FALSE(backgrounds.setKeyboardLayout(user, std::string(65, 'a')));
+}
+
 TEST(ConfigTest, CommandsSplitAsTheConfigurationAlwaysHas)
 {
     EXPECT_EQ(dm::splitCommand("a  b\tc"), (std::vector<std::string> {"a", "b", "c"}));

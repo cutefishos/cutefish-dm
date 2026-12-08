@@ -125,6 +125,8 @@ bool Daemon::start()
                             [this](base::dbus::MethodCall &call) { setBackgroundColor(call); });
         m_object->addMethod("SetLanguage", "a{ss}", "",
                             [this](base::dbus::MethodCall &call) { setLanguage(call); });
+        m_object->addMethod("SetKeyboardLayout", "s", "",
+                            [this](base::dbus::MethodCall &call) { setKeyboardLayout(call); });
     }
     if (!m_bus || !m_object->publish() || !m_bus->requestName("org.cutefish.DisplayManager"))
         CF_WARNING(base::LogCategory::defaultCategory())
@@ -394,6 +396,24 @@ void Daemon::setLanguage(base::dbus::MethodCall &call)
         call.reply();
     else
         call.replyError("org.freedesktop.DBus.Error.InvalidArgs", "Not a language environment that can be stored");
+}
+
+void Daemon::setKeyboardLayout(base::dbus::MethodCall &call)
+{
+    std::string layout;
+    if (!call.read(layout)) {
+        call.replyError("org.freedesktop.DBus.Error.InvalidArgs", "Expected a keyboard layout");
+        return;
+    }
+
+    const std::string user = callerName(call);
+    if (user.empty())
+        return;
+
+    if (m_backgrounds.setKeyboardLayout(user, layout))
+        call.reply();
+    else
+        call.replyError("org.freedesktop.DBus.Error.InvalidArgs", "Not a keyboard layout that can be stored");
 }
 
 void Daemon::createSession(const std::string &username)
