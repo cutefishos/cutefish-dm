@@ -36,6 +36,8 @@ public:
     bool setColor(const std::string &user, const std::string &color);
     // Locale environment variables (LANG, LANGUAGE, LC_*) for the login screen.
     bool setLanguage(const std::string &user, const std::map<std::string, std::string> &environment);
+    // XKB layout ("fr" or "fr-mac") for the login screen; empty clears it.
+    bool setKeyboardLayout(const std::string &user, const std::string &layout);
 
     std::string settingsPath(const std::string &user) const;
     std::string picturePath(const std::string &user) const;
