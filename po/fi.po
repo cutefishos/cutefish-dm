@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: cutefish-dm\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-10-20 01:29+0800\n"
+"PO-Revision-Date: 2026-10-20 01:29+0800\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: daemon/daemon.cpp
+msgid "No session is being created"
+msgstr "Istuntoa ei olla luomassa"
+
+#: daemon/daemon.cpp
+msgid "No authentication message is pending"
+msgstr "Todennusviestiä ei ole odottamassa"
+
+#: daemon/daemon.cpp
+msgid "Not authenticated"
+msgstr "Ei todennettu"
+
+#: daemon/daemon.cpp
+msgid "No such session"
+msgstr "Istuntoa ei ole"
+
+#: daemon/daemon.cpp
+msgid "Nothing to start"
+msgstr "Ei mitään käynnistettävää"
+
+#: daemon/greeterserver.cpp
+msgid "Unknown request"
+msgstr "Tuntematon pyyntö"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper exited"
+msgstr "Kirjautumisavustin sulkeutui"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper did not start"
+msgstr "Kirjautumisavustin ei käynnistynyt"
+
+#: helper/main.cpp
+msgid "Expected a login request"
+msgstr "Odotettiin kirjautumispyyntöä"
+
+#: helper/main.cpp
+msgid "Incomplete login request"
+msgstr "Kirjautumispyyntö on puutteellinen"
+
+#: helper/main.cpp
+msgid "No command or no account to start"
+msgstr "Käynnistettävää komentoa tai käyttäjätiliä ei ole"
