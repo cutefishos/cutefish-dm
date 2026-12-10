@@ -21,4 +21,4 @@ session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux
 
 # pam_env goes last: what it sets can affect the modules above.
 session required        pam_env.so
-session required        pam_env.so envfile=/etc/default/locale user_readenv=1
+session required        pam_env.so envfile=/etc/default/locale
