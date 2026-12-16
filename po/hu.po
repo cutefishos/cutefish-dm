@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: cutefish-dm\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-10-20 01:29+0800\n"
+"PO-Revision-Date: 2026-10-20 01:29+0800\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: daemon/daemon.cpp
+msgid "No session is being created"
+msgstr "Nincs létrehozás alatt álló munkamenet"
+
+#: daemon/daemon.cpp
+msgid "No authentication message is pending"
+msgstr "Nincs függőben lévő hitelesítési üzenet"
+
+#: daemon/daemon.cpp
+msgid "Not authenticated"
+msgstr "Nincs hitelesítve"
+
+#: daemon/daemon.cpp
+msgid "No such session"
+msgstr "Nincs ilyen munkamenet"
+
+#: daemon/daemon.cpp
+msgid "Nothing to start"
+msgstr "Nincs mit elindítani"
+
+#: daemon/greeterserver.cpp
+msgid "Unknown request"
+msgstr "Ismeretlen kérés"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper exited"
+msgstr "A bejelentkezési segédprogram kilépett"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper did not start"
+msgstr "A bejelentkezési segédprogram nem indult el"
+
+#: helper/main.cpp
+msgid "Expected a login request"
+msgstr "Bejelentkezési kérésre volt szükség"
+
+#: helper/main.cpp
+msgid "Incomplete login request"
+msgstr "Hiányos bejelentkezési kérés"
+
+#: helper/main.cpp
+msgid "No command or no account to start"
+msgstr "Nincs megadva parancs vagy fiók az indításhoz"
