@@ -8,8 +8,11 @@
 
 namespace dm {
 
+int graphicsModeRequests = 0;
+
 bool setGraphicsMode(int)
 {
+    ++graphicsModeRequests;
     return true;
 }
 

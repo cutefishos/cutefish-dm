@@ -28,6 +28,7 @@ public:
     Daemon &operator=(const Daemon &) = delete;
 
     bool start();
+    void stop();
 
     // org.cutefish.DisplayManager.SwitchToGreeter: called by the session
     // before it ends; replies once the login screen is up.
@@ -101,6 +102,8 @@ private:
     // once it ends.
     bool m_relogin = false;
     bool m_bootSplash = false;
+    cutefish::base::dbus::Match m_prepareForShutdown;
+    bool m_shuttingDown = false;
     bool m_stopping = false;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 };

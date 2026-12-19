@@ -83,10 +83,16 @@ Daemon::Daemon(Config config)
     };
 }
 
-Daemon::~Daemon()
+void Daemon::stop()
 {
     m_stopping = true;
+    m_greeterRestart.stop();
     replySwitchRequests(false);
+}
+
+Daemon::~Daemon()
+{
+    stop();
 
     m_login.reset();
     m_session.reset();
@@ -115,6 +121,20 @@ bool Daemon::start()
 
     m_bus = base::dbus::Connection::system();
     if (m_bus) {
+        const base::dbus::Proxy manager(m_bus, "org.freedesktop.login1", "/org/freedesktop/login1",
+                                        "org.freedesktop.login1.Manager");
+        m_prepareForShutdown = manager.onSignal("PrepareForShutdown", [this](const base::dbus::Message &message) {
+            bool preparing = false;
+            if (!message.read(preparing) || m_stopping || preparing == m_shuttingDown)
+                return;
+            m_shuttingDown = preparing;
+            if (preparing) {
+                m_greeterRestart.stop();
+                replySwitchRequests(false);
+            } else if (!m_session) {
+                returnToGreeter();
+            }
+        });
         m_object = std::make_unique<base::dbus::Object>(m_bus, "/org/cutefish/DisplayManager",
                                                         "org.cutefish.DisplayManager");
         m_object->addMethod("SwitchToGreeter", "", "",
@@ -202,7 +222,7 @@ bool Daemon::startAutologin()
 
 void Daemon::startGreeter()
 {
-    if (m_greeter || m_stopping)
+    if (m_greeter || m_stopping || m_shuttingDown)
         return;
 
     // Until the compositor draws, VT1 keeps the previous frame, not the console.
@@ -230,7 +250,7 @@ void Daemon::startGreeter()
 
 void Daemon::showGreeter()
 {
-    if (!m_greeter || !m_greeter->hasStarted())
+    if (m_stopping || m_shuttingDown || !m_greeter || !m_greeter->hasStarted())
         return;
 
     // Created on the VT in front, as at boot, the login screen is active already.
@@ -241,7 +261,7 @@ void Daemon::showGreeter()
 
     HelperProcess *greeter = m_greeter.get();
     whenControlled(greeter, m_config.greeterVt, [this, greeter](bool controlled) {
-        if (m_greeter.get() != greeter)
+        if (m_stopping || m_shuttingDown || m_greeter.get() != greeter)
             return;
 
         if (controlled && activateSession(greeter->sessionId())) {
@@ -280,7 +300,7 @@ void Daemon::onGreeterFinished()
 {
     release(m_greeter);
     restoreTextMode(m_config.greeterVt);
-    if (m_stopping)
+    if (m_stopping || m_shuttingDown)
         return;
 
     if (std::exchange(m_restartGreeter, false)) {
@@ -324,6 +344,10 @@ void Daemon::switchToGreeter(base::dbus::MethodCall &call)
         return;
     }
 
+    if (m_stopping || m_shuttingDown) {
+        call.replyError("org.freedesktop.DBus.Error.Failed", "The display manager is stopping");
+        return;
+    }
     m_switchRequests.push_back(call);
     returnToGreeter();
 }
@@ -578,7 +602,7 @@ void Daemon::onSessionFinished()
     release(m_session);
     restoreTextMode(m_config.sessionVt);
     const bool relogin = std::exchange(m_relogin, false);
-    if (m_stopping)
+    if (m_stopping || m_shuttingDown)
         return;
 
     // A login screen that went away meanwhile took its login along.

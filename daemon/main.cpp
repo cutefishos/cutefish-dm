@@ -44,10 +44,11 @@ int main(int argc, char *argv[])
     dm::Daemon daemon(dm::Config::load(parser.value(configOption)));
 
     if (signalFd >= 0) {
-        loop.watch(signalFd, EPOLLIN, [signalFd, &loop](uint32_t) {
+        loop.watch(signalFd, EPOLLIN, [signalFd, &loop, &daemon](uint32_t) {
             signalfd_siginfo info;
             while (read(signalFd, &info, sizeof(info)) == sizeof(info)) {
             }
+            daemon.stop();
             loop.quit();
         });
     }

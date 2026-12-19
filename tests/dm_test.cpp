@@ -835,6 +835,29 @@ protected:
     }
 };
 
+namespace dm {
+extern int graphicsModeRequests;
+}
+
+TEST_F(AutologinTest, StoppingDoesNotBringBackTheGreeter)
+{
+    startWith(300, false);
+    ASSERT_TRUE(runUntil([&] { return loggedIn(); }));
+    daemon->stop();
+    const int requests = dm::graphicsModeRequests;
+    runFor(1s);
+    EXPECT_EQ(requests, dm::graphicsModeRequests);
+}
+
+TEST_F(AutologinTest, StoppingSuppressesReloginWhileTheSessionExits)
+{
+    startWith(6000, true);
+    ASSERT_TRUE(runUntil([&] { return loggedIn(); }));
+    daemon->stop();
+    runFor(7500ms);
+    EXPECT_FALSE(loggedIn());
+}
+
 TEST_F(AutologinTest, WithoutReloginTheLoginScreenFollowsTheSession)
 {
     startWith(6000, false);
