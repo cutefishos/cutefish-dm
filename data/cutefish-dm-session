@@ -1,6 +1,25 @@
 #!/bin/sh
 # Runs the session through the login shell so profiles apply (sddm's wayland-session).
 
+# A killed session cannot withdraw its settings from the user manager.
+clear_cutefish_session() {
+    systemctl --user show-environment 2>/dev/null | (
+        set --
+        desktop=
+        while IFS= read -r entry; do
+            case "$entry" in
+                XDG_CURRENT_DESKTOP=Cutefish) desktop=Cutefish ;;
+                DESKTOP_SESSION=Cutefish|XDG_SESSION_DESKTOP=Cutefish|GSETTINGS_BACKEND=keyfile|QT_QPA_PLATFORMTHEME=cutefish|QT_QPA_UPDATE_IDLE_TIME=10)
+                    set -- "$@" "${entry%%=*}" ;;
+            esac
+        done
+        if [ "$desktop" = Cutefish ]; then
+            systemctl --user unset-environment XDG_CURRENT_DESKTOP "$@" >/dev/null 2>&1 || :
+        fi
+    )
+}
+clear_cutefish_session
+
 case $SHELL in
   */bash|*/zsh)
     exec "$SHELL" --login -c 'exec "$@"' - "$@"
