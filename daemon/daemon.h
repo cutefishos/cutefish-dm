@@ -40,6 +40,7 @@ public:
     // org.cutefish.DisplayManager.SetLanguage: the caller's locale environment,
     // for the login screen to follow.
     void setLanguage(cutefish::base::dbus::MethodCall &call);
+    void setClockFormat(cutefish::base::dbus::MethodCall &call);
     // org.cutefish.DisplayManager.SetKeyboardLayout: the caller's XKB layout,
     // for the login screen to follow.
     void setKeyboardLayout(cutefish::base::dbus::MethodCall &call);

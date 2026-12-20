@@ -145,6 +145,8 @@ bool Daemon::start()
                             [this](base::dbus::MethodCall &call) { setBackgroundColor(call); });
         m_object->addMethod("SetLanguage", "a{ss}", "",
                             [this](base::dbus::MethodCall &call) { setLanguage(call); });
+        m_object->addMethod("SetClockFormat", "s", "",
+                            [this](base::dbus::MethodCall &call) { setClockFormat(call); });
         m_object->addMethod("SetKeyboardLayout", "s", "",
                             [this](base::dbus::MethodCall &call) { setKeyboardLayout(call); });
     }
@@ -420,6 +422,24 @@ void Daemon::setLanguage(base::dbus::MethodCall &call)
         call.reply();
     else
         call.replyError("org.freedesktop.DBus.Error.InvalidArgs", "Not a language environment that can be stored");
+}
+
+void Daemon::setClockFormat(base::dbus::MethodCall &call)
+{
+    std::string format;
+    if (!call.read(format)) {
+        call.replyError("org.freedesktop.DBus.Error.InvalidArgs", "Expected a clock format");
+        return;
+    }
+
+    const std::string user = callerName(call);
+    if (user.empty())
+        return;
+
+    if (m_backgrounds.setClockFormat(user, format))
+        call.reply();
+    else
+        call.replyError("org.freedesktop.DBus.Error.InvalidArgs", "Cannot store this clock format");
 }
 
 void Daemon::setKeyboardLayout(base::dbus::MethodCall &call)

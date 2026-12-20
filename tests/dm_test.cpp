@@ -433,6 +433,20 @@ TEST_F(DisplayManagerTest, BackgroundsOfRemovedUsersAreDropped)
     EXPECT_NE(access((path + "/" + user + ".picture.7").c_str(), F_OK), 0);
 }
 
+TEST_F(DisplayManagerTest, LoginClockCanFollowTheRegionOrAnExplicitHourCycle)
+{
+    const std::string user = currentUser();
+    dm::Backgrounds backgrounds(directory.path() + "/backgrounds");
+    const auto path = backgrounds.settingsPath(user);
+    ASSERT_TRUE(backgrounds.setClockFormat(user, "false"));
+    EXPECT_EQ(base::Settings(path).stringValue("Region/twentyFourHour"), "false");
+    ASSERT_TRUE(backgrounds.setClockFormat(user, "true"));
+    EXPECT_FALSE(backgrounds.setClockFormat(user, "invalid"));
+    EXPECT_EQ(base::Settings(path).stringValue("Region/twentyFourHour"), "true");
+    ASSERT_TRUE(backgrounds.setClockFormat(user, ""));
+    EXPECT_FALSE(base::Settings(path).contains("Region/twentyFourHour"));
+}
+
 TEST_F(DisplayManagerTest, BackgroundsKeepTheUsersLanguage)
 {
     const std::string user = currentUser();

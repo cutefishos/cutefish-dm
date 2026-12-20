@@ -198,6 +198,19 @@ bool Backgrounds::setLanguage(const std::string &user, const std::map<std::strin
     return settings.sync();
 }
 
+bool Backgrounds::setClockFormat(const std::string &user, const std::string &format)
+{
+    if (!format.empty() && format != "true" && format != "false")
+        return false;
+
+    base::Settings settings(settingsPath(user));
+    if (format.empty())
+        settings.remove("Region/twentyFourHour");
+    else
+        settings.setValue("Region/twentyFourHour", format);
+    return settings.sync();
+}
+
 bool Backgrounds::setKeyboardLayout(const std::string &user, const std::string &layout)
 {
     if (!isKeyboardLayout(layout))

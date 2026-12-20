@@ -34,6 +34,7 @@ public:
     void setPicture(const std::string &user, cutefish::base::dbus::UnixFd file, std::function<void(bool)> done);
     // #RGB, #RRGGBB or #AARRGGBB.
     bool setColor(const std::string &user, const std::string &color);
+    bool setClockFormat(const std::string &user, const std::string &format);
     // Locale environment variables (LANG, LANGUAGE, LC_*) for the login screen.
     bool setLanguage(const std::string &user, const std::map<std::string, std::string> &environment);
     // XKB layout ("fr" or "fr-mac") for the login screen; empty clears it.
