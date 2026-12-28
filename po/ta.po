@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: cutefish-dm\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-10-20 01:29+0800\n"
+"PO-Revision-Date: 2026-12-28 20:26+0530\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: ta\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: daemon/daemon.cpp
+msgid "No session is being created"
+msgstr "எந்த அமர்வும் உருவாக்கப்படவில்லை"
+
+#: daemon/daemon.cpp
+msgid "No authentication message is pending"
+msgstr "அங்கீகாரச் செய்தி எதுவும் நிலுவையில் இல்லை"
+
+#: daemon/daemon.cpp
+msgid "Not authenticated"
+msgstr "அங்கீகரிக்கப்படவில்லை"
+
+#: daemon/daemon.cpp
+msgid "No such session"
+msgstr "அத்தகைய அமர்வு இல்லை"
+
+#: daemon/daemon.cpp
+msgid "Nothing to start"
+msgstr "தொடங்க எதுவும் இல்லை"
+
+#: daemon/greeterserver.cpp
+msgid "Unknown request"
+msgstr "அறியப்படாத கோரிக்கை"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper exited"
+msgstr "உள்நுழைவு உதவியாளர் வெளியேறியது"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper did not start"
+msgstr "உள்நுழைவு உதவியாளர் தொடங்கவில்லை"
+
+#: helper/main.cpp
+msgid "Expected a login request"
+msgstr "உள்நுழைவுக் கோரிக்கை எதிர்பார்க்கப்பட்டது"
+
+#: helper/main.cpp
+msgid "Incomplete login request"
+msgstr "முழுமையற்ற உள்நுழைவுக் கோரிக்கை"
+
+#: helper/main.cpp
+msgid "No command or no account to start"
+msgstr "தொடங்க கட்டளையோ கணக்கோ இல்லை"
