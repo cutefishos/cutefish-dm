@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: cutefish-dm\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-10-20 01:29+0800\n"
+"PO-Revision-Date: 2026-12-31 12:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: daemon/daemon.cpp
+msgid "No session is being created"
+msgstr "אין הפעלה בתהליך יצירה"
+
+#: daemon/daemon.cpp
+msgid "No authentication message is pending"
+msgstr "אין הודעת אימות ממתינה"
+
+#: daemon/daemon.cpp
+msgid "Not authenticated"
+msgstr "הזהות לא אומתה"
+
+#: daemon/daemon.cpp
+msgid "No such session"
+msgstr "אין הפעלה כזאת"
+
+#: daemon/daemon.cpp
+msgid "Nothing to start"
+msgstr "אין מה להפעיל"
+
+#: daemon/greeterserver.cpp
+msgid "Unknown request"
+msgstr "בקשה לא מוכרת"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper exited"
+msgstr "תהליך העזר לכניסה נסגר"
+
+#: daemon/helperprocess.cpp
+msgid "The login helper did not start"
+msgstr "תהליך העזר לכניסה לא הופעל"
+
+#: helper/main.cpp
+msgid "Expected a login request"
+msgstr "נדרשה בקשת כניסה"
+
+#: helper/main.cpp
+msgid "Incomplete login request"
+msgstr "בקשת הכניסה אינה מלאה"
+
+#: helper/main.cpp
+msgid "No command or no account to start"
+msgstr "חסרים פקודה או חשבון להפעלה"
