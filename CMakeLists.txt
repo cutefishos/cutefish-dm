@@ -50,10 +50,32 @@ install(TARGETS cutefish-dm DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS cutefish-dm-helper DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
 install(PROGRAMS data/cutefish-dm-session DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
 install(FILES data/cutefish-dm.service DESTINATION /usr/lib/systemd/system)
-install(FILES data/cutefish-dm.pam DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d
-        RENAME cutefish-dm)
-install(FILES data/cutefish-dm-greeter.pam DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d
-        RENAME cutefish-dm-greeter)
+
+set(CUTEFISH_DM_PAM_PROFILE "auto" CACHE STRING "PAM configuration for the target system")
+set_property(CACHE CUTEFISH_DM_PAM_PROFILE PROPERTY STRINGS auto common-auth system-login)
+set(pam_profile "${CUTEFISH_DM_PAM_PROFILE}")
+if(pam_profile STREQUAL "auto")
+    set(pam_dir "${CMAKE_SYSROOT}/etc/pam.d")
+    if(EXISTS "${pam_dir}/system-login" AND EXISTS "${pam_dir}/system-auth"
+            AND NOT EXISTS "${pam_dir}/common-auth")
+        set(pam_profile "system-login")
+    else()
+        set(pam_profile "common-auth")
+    endif()
+endif()
+
+if(pam_profile STREQUAL "system-login")
+    set(pam_source data/system-login)
+elseif(pam_profile STREQUAL "common-auth")
+    set(pam_source data)
+else()
+    message(FATAL_ERROR "Unknown PAM profile: ${pam_profile}")
+endif()
+foreach(service cutefish-dm cutefish-dm-greeter)
+    install(FILES "${pam_source}/${service}.pam"
+            DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d RENAME ${service})
+endforeach()
+
 install(FILES data/org.cutefish.DisplayManager.conf
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/system.d)
 foreach(unit pipewire.socket pipewire.service pipewire-pulse.socket pipewire-pulse.service
