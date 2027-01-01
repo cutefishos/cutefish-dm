@@ -86,6 +86,7 @@ Daemon::Daemon(Config config)
 void Daemon::stop()
 {
     m_stopping = true;
+    m_pendingGreeterStop.reset();
     m_greeterRestart.stop();
     replySwitchRequests(false);
 }
@@ -129,6 +130,7 @@ bool Daemon::start()
                 return;
             m_shuttingDown = preparing;
             if (preparing) {
+                m_pendingGreeterStop.reset();
                 m_greeterRestart.stop();
                 replySwitchRequests(false);
             } else if (!m_session) {
@@ -302,8 +304,16 @@ void Daemon::onGreeterFinished()
 {
     release(m_greeter);
     restoreTextMode(m_config.greeterVt);
-    if (m_stopping || m_shuttingDown)
+    if (m_stopping || m_shuttingDown) {
+        m_pendingGreeterStop.reset();
         return;
+    }
+
+    if (auto pending = std::exchange(m_pendingGreeterStop, std::nullopt); pending && m_session) {
+        m_greeterFailures = 0;
+        beginSession(std::move(*pending));
+        return;
+    }
 
     if (std::exchange(m_restartGreeter, false)) {
         startGreeter();
@@ -348,6 +358,10 @@ void Daemon::switchToGreeter(base::dbus::MethodCall &call)
 
     if (m_stopping || m_shuttingDown) {
         call.replyError("org.freedesktop.DBus.Error.Failed", "The display manager is stopping");
+        return;
+    }
+    if (m_config.greeterVt == m_config.sessionVt && m_session) {
+        call.replyError("org.freedesktop.DBus.Error.Failed", "The login screen shares the session VT");
         return;
     }
     m_switchRequests.push_back(call);
@@ -555,9 +569,7 @@ void Daemon::launchSession(PendingStart start)
     if (!m_login)
         return;
 
-    setGraphicsMode(m_config.sessionVt);
     m_greeterSpent = true;
-
     m_session = std::move(m_login);
     HelperProcess *session = m_session.get();
     // The greeter's start request is answered; what the session reports now answers none.
@@ -566,25 +578,80 @@ void Daemon::launchSession(PendingStart start)
     session->onFailed = [](bool, const std::string &message) {
         CF_WARNING(base::LogCategory::defaultCategory()) << "Session:" << message;
     };
+    session->onFinished = [this] { onSessionFinished(); };
+
+    // Sharing a VT with the login screen requires it to release the VT first.
+    if (m_greeter && m_config.greeterVt == m_config.sessionVt) {
+        m_pendingGreeterStop = std::move(start);
+        stopGreeter();
+        return;
+    }
+
+    beginSession(std::move(start));
+}
+
+void Daemon::beginSession(PendingStart start)
+{
+    HelperProcess *session = m_session.get();
+    if (!session)
+        return;
+
+    setGraphicsMode(m_config.sessionVt);
+
     const bool relogin = start.autologin && m_config.autologinRelogin;
-    session->onStarted = [this, session, relogin](const std::string &id) {
-        whenControlled(session, m_config.sessionVt, [this, session, id, relogin](bool controlled) {
+    session->onOpened = [this, session](const std::string &id) {
+        if (m_session.get() != session)
+            return;
+        if (m_stopping || m_shuttingDown) {
+            session->terminate();
+            return;
+        }
+
+        // An automatic login takes the display from the boot splash itself.
+        // A deactivated plymouth never lets its VT go, and once it has quit
+        // with its splash retained the VT stays in KD_GRAPHICS with VT_AUTO,
+        // where the kernel ignores every switch away from it.
+        if (std::exchange(m_bootSplash, false)) {
+            execute("plymouth", {"quit", "--retain-splash"});
+            restoreTextMode(activeVt());
+        }
+
+        // Activate the session VT and wait for logind to report Active=true
+        // before launching the compositor so libseat/libinput open live devices.
+        if (!activateSession(id)) {
+            CF_WARNING(base::LogCategory::defaultCategory())
+                    << "Cannot switch to the session on VT" << m_config.sessionVt << "- ending it";
+            session->terminate();
+            return;
+        }
+
+        whenActive(session, id, [this, session](bool active) {
             if (m_session.get() != session)
                 return;
-
-            // An automatic login takes the display from the boot splash itself.
-            // A deactivated plymouth never lets its VT go, and once it has quit
-            // with its splash retained the VT stays in KD_GRAPHICS with VT_AUTO,
-            // where the kernel ignores every switch away from it.
-            if (controlled && std::exchange(m_bootSplash, false)) {
-                execute("plymouth", {"quit", "--retain-splash"});
-                restoreTextMode(activeVt());
+            if (m_stopping || m_shuttingDown) {
+                session->terminate();
+                return;
             }
 
-            // Never switch to a VT nobody took; end the session instead.
-            if (!controlled || !activateSession(id)) {
+            if (!active) {
                 CF_WARNING(base::LogCategory::defaultCategory())
-                        << "Cannot switch to the session on VT" << m_config.sessionVt << "- ending it";
+                        << "Session on VT" << m_config.sessionVt << " did not become active - ending it";
+                session->terminate();
+                return;
+            }
+
+            session->launch();
+        });
+    };
+    session->onStarted = [this, session, relogin](const std::string &) {
+        whenControlled(session, m_config.sessionVt, [this, session, relogin](bool controlled) {
+            if (m_stopping || m_shuttingDown || m_session.get() != session)
+                return;
+
+            // Never leave a session running on a VT it failed to take control of.
+            if (!controlled) {
+                CF_WARNING(base::LogCategory::defaultCategory())
+                        << "Session on VT" << m_config.sessionVt << " did not take control - ending it";
                 session->terminate();
                 return;
             }
@@ -612,13 +679,13 @@ void Daemon::launchSession(PendingStart start)
             }
         });
     };
-    m_session->onFinished = [this] { onSessionFinished(); };
 
-    m_session->start(start.command, start.environment);
+    session->start(start.command, start.environment, true);
 }
 
 void Daemon::onSessionFinished()
 {
+    m_pendingGreeterStop.reset();
     release(m_session);
     restoreTextMode(m_config.sessionVt);
     const bool relogin = std::exchange(m_relogin, false);
@@ -637,6 +704,28 @@ void Daemon::onSessionFinished()
     // A crash, another desktop's own logout, or a session that failed before
     // it was shown: the login screen comes back.
     returnToGreeter();
+}
+
+void Daemon::whenActive(HelperProcess *helper, const std::string &sessionId, std::function<void(bool)> then)
+{
+    if (isSessionActive(sessionId)) {
+        then(true);
+        return;
+    }
+
+    // The helper's, so the wait ends with it.
+    base::Timer *timer = helper->addTimer();
+    auto waited = std::make_shared<int>(0);
+    timer->onTimeout = [timer, waited, sessionId, then = std::move(then)] {
+        *waited += kControlPollMs;
+        const bool active = isSessionActive(sessionId);
+        if (!active && *waited < kControlTimeoutMs)
+            return;
+
+        timer->stop();
+        then(active);
+    };
+    timer->start(std::chrono::milliseconds(kControlPollMs));
 }
 
 void Daemon::whenControlled(HelperProcess *helper, int vt, std::function<void(bool)> then)

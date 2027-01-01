@@ -67,6 +67,7 @@ void HelperProcess::disconnect()
 {
     onQuestion = nullptr;
     onAuthenticated = nullptr;
+    onOpened = nullptr;
     onStarted = nullptr;
     onFailed = nullptr;
     onFinished = nullptr;
@@ -98,7 +99,8 @@ void HelperProcess::answer(const Json &response)
     send(Json::object({{"type", "answer"}, {"response", response}}));
 }
 
-void HelperProcess::start(const std::vector<std::string> &command, const std::vector<std::string> &environment)
+void HelperProcess::start(const std::vector<std::string> &command, const std::vector<std::string> &environment,
+                          bool waitForActivation)
 {
     Json::Array cmd;
     for (const std::string &argument : command)
@@ -106,7 +108,15 @@ void HelperProcess::start(const std::vector<std::string> &command, const std::ve
     Json::Array env;
     for (const std::string &variable : environment)
         env.push_back(variable);
-    send(Json::object({{"type", "start"}, {"cmd", std::move(cmd)}, {"env", std::move(env)}}));
+    Json request = Json::object({{"type", "start"}, {"cmd", std::move(cmd)}, {"env", std::move(env)}});
+    if (waitForActivation)
+        request.insert("wait_active", true);
+    send(request);
+}
+
+void HelperProcess::launch()
+{
+    send(Json::object({{"type", "launch"}}));
 }
 
 void HelperProcess::terminate()
@@ -164,6 +174,10 @@ void HelperProcess::readMessages(std::string_view bytes)
             m_authenticated = true;
             if (auto callback = onAuthenticated)
                 callback();
+        } else if (type == "opened") {
+            m_sessionId = (*message)["session"].toString();
+            if (auto callback = onOpened)
+                callback(m_sessionId);
         } else if (type == "started") {
             m_sessionPid = (*message)["pid"].toInt();
             m_sessionId = (*message)["session"].toString();

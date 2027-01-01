@@ -20,4 +20,7 @@ int activeVt();
 // logind's ActivateSession: the VT switch plus the DRM and input handover.
 bool activateSession(const std::string &sessionId);
 
+// logind reports the session as Active on its seat.
+bool isSessionActive(const std::string &sessionId);
+
 } // namespace dm

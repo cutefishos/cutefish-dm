@@ -29,7 +29,11 @@ public:
     void login(const std::string &service, const std::string &user, bool authenticate, int vt);
     // A string for a prompt, null for an informational message.
     void answer(const Json &response);
-    void start(const std::vector<std::string> &command, const std::vector<std::string> &environment);
+    // With `waitForActivation`, the helper opens the PAM session, reports
+    // onOpened, and waits for launch() before starting the session command.
+    void start(const std::vector<std::string> &command, const std::vector<std::string> &environment,
+               bool waitForActivation = false);
+    void launch();
     // SIGTERM to the helper, which passes it on to its session, or stops the
     // login while none runs yet. A helper still running after the stop timeout
     // is killed, so onFinished always follows.
@@ -47,6 +51,7 @@ public:
     // Each may release the helper (Daemon::release), not destroy it.
     std::function<void(const std::string &style, const std::string &text)> onQuestion;
     std::function<void()> onAuthenticated;
+    std::function<void(const std::string &sessionId)> onOpened;
     std::function<void(const std::string &sessionId)> onStarted;
     // `authentication`: the credentials were wrong, rather than something broke.
     std::function<void(bool authentication, const std::string &message)> onFailed;
