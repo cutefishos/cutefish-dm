@@ -401,6 +401,21 @@ int main()
     }
 
     const char *sessionId = pam_getenv(pam, "XDG_SESSION_ID");
+    const std::string session = text(sessionId);
+    if ((*request)["wait_active"].toBool()) {
+        send(Json::object({{"type", "opened"}, {"session", session}}));
+        const auto launch = receive();
+        if (!launch || (*launch)["type"].toString() != "launch") {
+            signal(SIGTERM, SIG_IGN);
+            g_opening = 0;
+            pam_close_session(pam, 0);
+            pam_setcred(pam, PAM_DELETE_CRED);
+            g_pam = 0;
+            pam_end(pam, PAM_SUCCESS);
+            return 0;
+        }
+    }
+
     char **environment = pam_getenvlist(pam);
 
     std::vector<char *> arguments;
@@ -467,7 +482,7 @@ int main()
         raise(SIGTERM);
     }
 
-    send(Json::object({{"type", "started"}, {"pid", int64_t(child)}, {"session", text(sessionId)}}));
+    send(Json::object({{"type", "started"}, {"pid", int64_t(child)}, {"session", session}}));
 
     // Not reaped yet, so the deadline can still only hit the session's group.
     siginfo_t exited = {};

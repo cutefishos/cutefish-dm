@@ -6,9 +6,26 @@
 
 #include "daemon/terminal.h"
 
+#include <vector>
+
 namespace dm {
 
 int graphicsModeRequests = 0;
+std::vector<int> restoredTextVts;
+std::vector<std::string> activatedSessions;
+bool activateSessionResult = true;
+bool sessionActiveResult = true;
+bool controlledResult = true;
+
+void resetTerminalStub()
+{
+    graphicsModeRequests = 0;
+    restoredTextVts.clear();
+    activatedSessions.clear();
+    activateSessionResult = true;
+    sessionActiveResult = true;
+    controlledResult = true;
+}
 
 bool setGraphicsMode(int)
 {
@@ -16,13 +33,14 @@ bool setGraphicsMode(int)
     return true;
 }
 
-void restoreTextMode(int)
+void restoreTextMode(int vt)
 {
+    restoredTextVts.push_back(vt);
 }
 
 bool isControlled(int)
 {
-    return true;
+    return controlledResult;
 }
 
 int activeVt()
@@ -30,9 +48,15 @@ int activeVt()
     return 0;
 }
 
-bool activateSession(const std::string &)
+bool activateSession(const std::string &sessionId)
 {
-    return true;
+    activatedSessions.push_back(sessionId);
+    return activateSessionResult;
+}
+
+bool isSessionActive(const std::string &)
+{
+    return sessionActiveResult;
 }
 
 } // namespace dm

@@ -80,4 +80,24 @@ bool activateSession(const std::string &sessionId)
     return !reply.isError();
 }
 
+bool isSessionActive(const std::string &sessionId)
+{
+    if (sessionId.empty())
+        return false;
+
+    base::dbus::Connection *bus = base::dbus::Connection::system();
+    if (!bus)
+        return false;
+
+    const base::dbus::Proxy manager(bus, "org.freedesktop.login1",
+                                    "/org/freedesktop/login1", "org.freedesktop.login1.Manager");
+    const std::optional<base::dbus::ObjectPath> path =
+            manager.call("GetSession", sessionId).value<base::dbus::ObjectPath>();
+    if (!path || path->path.empty())
+        return false;
+
+    const base::dbus::Proxy session(bus, "org.freedesktop.login1", path->path, "org.freedesktop.login1.Session");
+    return session.property<bool>("Active").value_or(false);
+}
+
 } // namespace dm

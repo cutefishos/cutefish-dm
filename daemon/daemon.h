@@ -72,8 +72,12 @@ private:
                       const std::string &session);
     void cancelSession();
     void launchSession(PendingStart start);
+    void beginSession(PendingStart start);
     void onSessionFinished();
 
+    // then(true) once logind reports `sessionId` active, then(false) after a
+    // timeout; nothing runs once the helper is released.
+    void whenActive(HelperProcess *helper, const std::string &sessionId, std::function<void(bool)> then);
     // then(true) once logind has taken `vt` for the helper's session, then(false)
     // after a timeout; nothing runs once the helper is released.
     void whenControlled(HelperProcess *helper, int vt, std::function<void(bool)> then);
@@ -91,6 +95,7 @@ private:
     std::unique_ptr<HelperProcess> m_session;
     std::vector<std::unique_ptr<HelperProcess>> m_released;
     std::optional<PendingStart> m_pendingStart;
+    std::optional<PendingStart> m_pendingGreeterStop;
     std::vector<cutefish::base::dbus::MethodCall> m_switchRequests;
     cutefish::base::Timer m_greeterRestart;
     std::vector<std::unique_ptr<cutefish::base::Timer>> m_lingers;

@@ -87,9 +87,12 @@ static int fakeHelper(const char *mode)
         return 0;
 
     int endAfter = -1;
+    std::string markerPath;
     for (const Json &argument : (*start)["cmd"].toArray()) {
         if (argument.toString().starts_with("--end-after="))
             endAfter = std::stoi(argument.toString().substr(std::strlen("--end-after=")));
+        if (argument.toString().starts_with("--marker="))
+            markerPath = argument.toString().substr(std::strlen("--marker="));
         if (argument.toString() == "--fail-open") {
             usleep(300 * 1000);
             writeLine(Json::object({{"type", "error"}, {"auth", false}, {"message", "Cannot open session"}}));
@@ -101,6 +104,16 @@ static int fakeHelper(const char *mode)
         signal(SIGTERM, SIG_IGN);
     if (std::strcmp(mode, "linger") == 0)
         signal(SIGTERM, [](int) { g_terminated = 1; });
+
+    if ((*start)["wait_active"].toBool()) {
+        writeLine(Json::object({{"type", "opened"}, {"session", "42"}}));
+        const auto launch = dm::decodeLine(readLine());
+        if (!launch || (*launch)["type"].toString() != "launch")
+            return 0;
+    }
+
+    if (!markerPath.empty())
+        base::file::writeAtomically(markerPath, "launched");
 
     writeLine(Json::object({{"type", "started"}, {"pid", int64_t(getpid())}, {"session", "42"}}));
 
@@ -635,6 +648,39 @@ TEST_F(HelperTest, HelperProtocolRunsALogin)
     EXPECT_TRUE(runUntil([&] { return finished == 1; }));
 }
 
+TEST_F(HelperTest, HelperWaitsForLaunchWhenRequested)
+{
+    setenv(kFakeHelper, "1", 1);
+    dm::HelperProcess helper;
+    int questions = 0;
+    int authenticated = 0;
+    int opened = 0;
+    int started = 0;
+    int finished = 0;
+    helper.onQuestion = [&](const std::string &, const std::string &) { ++questions; };
+    helper.onAuthenticated = [&] { ++authenticated; };
+    helper.onOpened = [&](const std::string &sessionId) {
+        EXPECT_EQ(sessionId, "42");
+        ++opened;
+    };
+    helper.onStarted = [&](const std::string &) { ++started; };
+    helper.onFinished = [&] { ++finished; };
+
+    helper.login("cutefish-dm", "alice", true, 2);
+    ASSERT_TRUE(runUntil([&] { return questions == 1; }));
+    helper.answer(Json("right"));
+    ASSERT_TRUE(runUntil([&] { return authenticated == 1; }));
+    helper.start({"/bin/true"}, {"XDG_VTNR=2"}, true);
+    ASSERT_TRUE(runUntil([&] { return opened == 1; }));
+    runFor(100ms);
+    EXPECT_EQ(started, 0);
+
+    helper.launch();
+    ASSERT_TRUE(runUntil([&] { return started == 1; }));
+    helper.terminate();
+    EXPECT_TRUE(runUntil([&] { return finished == 1; }));
+}
+
 TEST_F(HelperTest, AHelperIgnoringTerminationIsKilledAtTheDeadline)
 {
     setenv(kFakeHelper, "stubborn", 1);
@@ -695,12 +741,23 @@ TEST_F(HelperTest, AHelperThatCannotStartFailsAndFinishes)
     EXPECT_EQ(failures, std::vector<std::string> {"The login helper did not start"});
 }
 
+namespace dm {
+extern int graphicsModeRequests;
+extern std::vector<int> restoredTextVts;
+extern std::vector<std::string> activatedSessions;
+extern bool activateSessionResult;
+extern bool sessionActiveResult;
+extern bool controlledResult;
+void resetTerminalStub();
+}
+
 // The daemon with fake helpers, the test as its login screen.
 class DaemonTest : public ::testing::Test
 {
 protected:
     void SetUp() override
     {
+        dm::resetTerminalStub();
         dm::HelperProcess::setProgram(selfPath());
         setenv(kFakeHelper, "linger", 1);
         // The daemon's own D-Bus service is not under test.
@@ -719,6 +776,7 @@ protected:
     void TearDown() override
     {
         daemon.reset();
+        dm::resetTerminalStub();
         unsetenv(kFakeHelper);
         unsetenv("DBUS_SYSTEM_BUS_ADDRESS");
     }
@@ -849,10 +907,6 @@ protected:
     }
 };
 
-namespace dm {
-extern int graphicsModeRequests;
-}
-
 TEST_F(AutologinTest, StoppingDoesNotBringBackTheGreeter)
 {
     startWith(300, false);
@@ -911,6 +965,77 @@ TEST_F(DaemonTest, AutologinToAMissingSessionLeavesTheLoginScreen)
 
     ASSERT_TRUE(greeter.connectToPath(config.runtimeDirectory + "/greeter.sock"));
     logIn("alice");
+}
+
+TEST_F(DaemonTest, SessionCommandWaitsUntilLogindReportsSessionActive)
+{
+    dm::sessionActiveResult = false;
+    const std::string marker = directory.path() + "/launched";
+
+    logIn("alice");
+    startSession(Json::Array {Json("/bin/sh"), Json("--marker=" + marker)});
+
+    // Activation must be requested while the session command is still held back.
+    ASSERT_TRUE(runUntil([&] { return !dm::activatedSessions.empty(); }));
+    EXPECT_EQ(dm::activatedSessions.back(), "42");
+    runFor(150ms);
+    EXPECT_FALSE(std::filesystem::exists(marker));
+
+    // Once logind reports Active=true, the command is allowed to launch.
+    dm::sessionActiveResult = true;
+    EXPECT_TRUE(runUntil([&] { return std::filesystem::exists(marker); }));
+}
+
+TEST_F(DaemonTest, FailedActivationEndsSessionWithoutLaunchingAndRestoresTextMode)
+{
+    dm::activateSessionResult = false;
+    const std::string marker = directory.path() + "/never-launched";
+
+    logIn("alice");
+    startSession(Json::Array {Json("/bin/sh"), Json("--marker=" + marker)});
+
+    ASSERT_TRUE(runUntil([&] {
+        return std::find(dm::restoredTextVts.begin(), dm::restoredTextVts.end(), config.sessionVt)
+                != dm::restoredTextVts.end();
+    }));
+    runFor(150ms);
+    EXPECT_FALSE(std::filesystem::exists(marker));
+
+    // Greeter recovers cleanly after failed activation.
+    dm::activateSessionResult = true;
+    ASSERT_TRUE(greeter.connectToPath(config.runtimeDirectory + "/greeter.sock"));
+    logIn("alice");
+}
+
+TEST_F(DaemonTest, ImmediateSessionExitRestoresTextModeAndReturnsToGreeter)
+{
+    const std::string marker = directory.path() + "/quick-exit";
+
+    logIn("alice");
+    startSession(Json::Array {Json("/bin/sh"), Json("--marker=" + marker), Json("--end-after=0")});
+
+    ASSERT_TRUE(runUntil([&] { return std::filesystem::exists(marker); }));
+    ASSERT_TRUE(runUntil([&] {
+        return std::find(dm::restoredTextVts.begin(), dm::restoredTextVts.end(), config.sessionVt)
+                != dm::restoredTextVts.end();
+    }));
+
+    ASSERT_TRUE(greeter.connectToPath(config.runtimeDirectory + "/greeter.sock"));
+    logIn("alice");
+}
+
+TEST_F(DaemonTest, SharedVtStopsGreeterBeforeLaunchingSession)
+{
+    config.greeterVt = 1;
+    config.sessionVt = 1;
+    restart();
+    ASSERT_TRUE(greeter.connectToPath(config.runtimeDirectory + "/greeter.sock"));
+
+    const std::string marker = directory.path() + "/shared-vt-launched";
+    logIn("alice");
+    startSession(Json::Array {Json("/bin/sh"), Json("--marker=" + marker)});
+
+    EXPECT_TRUE(runUntil([&] { return std::filesystem::exists(marker); }));
 }
 
 int main(int argc, char **argv)
